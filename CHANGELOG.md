@@ -25,7 +25,7 @@
 - **可调判定**：倾斜阈值与颜色阈值（默认 0.35 / 0.2），可处理异常样本而不改代码；
 - **加密支持**：可为加密 PDF 提供打开密码；
 - **日志与清理**：`app.log` 20 MB 滚动（含 5 份备份），日志保留 14 天、临时文件 24 小时自动清理；
-- **打包**：Linux deb（`/opt/watermark-remover` + 菜单项）、Linux 便携包、Windows 绿色版与 Inno Setup 安装程序、macOS `.app` 与 DMG；
+- **打包**：Linux deb（目录式安装到 `/opt/watermark-remover`，启动零解压、不写 `/tmp`，安装占用约 153 MB；含菜单项与桌面快捷方式）、Linux 便携包（保留符号链接）、Windows 绿色版与 Inno Setup 安装程序、macOS `.app` 与 DMG；
 - **CI**：GitHub Actions 四 job（测试 / Linux deb / Windows / macOS）；
 - **文档**：需求规格、设计、API、测试计划与报告、构建与发布、维护、用户手册及配图。
 

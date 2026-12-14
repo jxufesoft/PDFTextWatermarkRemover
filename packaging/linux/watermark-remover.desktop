@@ -7,5 +7,5 @@ Exec=watermark-remover %F
 Icon=watermark-remover
 Terminal=false
 MimeType=application/pdf;
-Categories=Office;Utility;
+Categories=Office;
 StartupNotify=true

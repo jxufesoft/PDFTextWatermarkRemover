@@ -38,6 +38,8 @@ jobs:
           python -m pip install --upgrade pip
           python -m pip install -r requirements.txt -r requirements-dev.txt
       - name: Icons + PyInstaller + .deb
+        env:
+          WR_ONEDIR: "1"
         run: |
           QT_QPA_PLATFORM=offscreen python packaging/make_icons.py
           python -m PyInstaller packaging/watermark-remover.spec --noconfirm --clean

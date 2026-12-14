@@ -1,7 +1,9 @@
 # -*- coding: utf-8 -*-
 """构建 Debian / 银河麒麟 .deb 安装包。
 
-前置：先执行 PyInstaller 打包，生成 dist/watermark-remover（单文件可执行）。
+前置：先执行 PyInstaller 打包（WR_ONEDIR=1），生成 dist/watermark-remover/
+目录（目录式安装，启动时无需把运行时解压到 /tmp）。若只有单文件
+dist/watermark-remover，也会回退为单文件打包。
 
 用法：
     python3 packaging/linux/build_deb.py --version 1.0.0
@@ -20,7 +22,8 @@ import tempfile
 import tarfile
 
 BASE = os.path.dirname(os.path.abspath(__file__))
-ROOT = os.path.dirname(os.path.dirname(BASE))
+# 允许把本脚本复制到可执行目录后仍以原项目目录为根（受 KySec 限制的机器需要）
+ROOT = os.environ.get("WR_PROJECT_ROOT") or os.path.dirname(os.path.dirname(BASE))
 DIST = os.path.join(ROOT, "dist")
 ASSETS = os.path.join(ROOT, "packaging", "assets")
 APP = "watermark-remover"
@@ -42,7 +45,7 @@ Exec=/usr/bin/__APP__ %F
 Icon=__APP__
 Terminal=false
 MimeType=application/pdf;
-Categories=Office;Utility;
+Categories=Office;
 StartupNotify=true
 """
 
@@ -86,11 +89,27 @@ def arch() -> str:
     return "amd64"
 
 
-def find_binary() -> str:
-    for candidate in (os.path.join(DIST, APP), os.path.join(DIST, APP + ".exe")):
+def find_binary():
+    """返回 (模式, 路径)，模式为 "dir"（目录式）或 "file"（单文件）。"""
+    directory = os.path.join(DIST, APP)
+    if os.path.isdir(directory) and os.path.isfile(os.path.join(directory, APP)):
+        return "dir", directory
+    for candidate in (directory, os.path.join(DIST, APP + ".exe")):
         if os.path.isfile(candidate):
-            return candidate
+            return "file", candidate
     raise SystemExit("未找到 dist/%s，请先执行 pyinstaller packaging/%s.spec" % (APP, APP))
+
+
+def tree_size_kb(path: str) -> int:
+    total = 0
+    for root, _dirs, files in os.walk(path):
+        for name in files:
+            full = os.path.join(root, name)
+            if os.path.islink(full):
+                total += os.lstat(full).st_size
+            elif os.path.isfile(full):
+                total += os.path.getsize(full)
+    return total // 1024 + 1
 
 
 def stage_package(version: str, workdir: str) -> str:
@@ -104,8 +123,15 @@ def stage_package(version: str, workdir: str) -> str:
     for path in (opt, bindir, apps, icons, control):
         os.makedirs(path, exist_ok=True)
 
-    shutil.copy2(find_binary(), os.path.join(opt, APP))
-    os.chmod(os.path.join(opt, APP), 0o755)
+    mode, source = find_binary()
+    if mode == "dir":
+        shutil.copytree(source, opt, dirs_exist_ok=True, symlinks=True)
+        os.chmod(os.path.join(opt, APP), 0o755)
+        installed_kb = tree_size_kb(opt)
+    else:
+        shutil.copy2(source, os.path.join(opt, APP))
+        os.chmod(os.path.join(opt, APP), 0o755)
+        installed_kb = os.path.getsize(os.path.join(opt, APP)) // 1024 + 1
 
     wrapper = os.path.join(bindir, APP)
     with open(wrapper, "w", encoding="utf-8") as handle:
@@ -137,7 +163,7 @@ def stage_package(version: str, workdir: str) -> str:
         "Description: " + APP_TITLE + "\n"
         " 批量去除 PDF 中倾斜、浅色文字水印的桌面工具，\n"
         " 支持拖拽多个 PDF、可选输出目录、自带日志与自动清理。\n"
-    ) % (os.path.getsize(os.path.join(opt, APP)) // 1024 + 1)
+    ) % installed_kb
     with open(os.path.join(control, "control"), "w", encoding="utf-8") as handle:
         handle.write(control_text)
     for name, content in (("postinst", POSTINST), ("prerm", PRERM)):
@@ -150,8 +176,12 @@ def stage_package(version: str, workdir: str) -> str:
 
 def build_portable(version: str) -> str:
     target = os.path.join(DIST, "%s-%s-portable.tar.gz" % (APP, version))
+    mode, source = find_binary()
     with tarfile.open(target, "w:gz") as archive:
-        archive.add(find_binary(), arcname=APP + "/" + APP)
+        if mode == "dir":
+            archive.add(source, arcname=APP)
+        else:
+            archive.add(source, arcname=APP + "/" + APP)
         archive.add(os.path.join(ROOT, "run.sh"), arcname=APP + "/run.sh")
         archive.add(os.path.join(ROOT, "bootstrap.py"), arcname=APP + "/bootstrap.py")
         archive.add(os.path.join(ROOT, "requirements.txt"), arcname=APP + "/requirements.txt")

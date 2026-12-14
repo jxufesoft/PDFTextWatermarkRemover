@@ -121,7 +121,7 @@ $ pytest -q
 | --- | --- |
 | S-01（8 页，含 XObject）单文件 | 预检 + 删除 + 写回 < 1 秒（QPDF 校验通过） |
 | 批量 5 个混合样本 | 约 1–2 秒，界面进度流畅 |
-| 冻结产物冷启动 | 约 1–3 秒（单文件解压依赖） |
+| 冻结产物冷启动 | 单文件约 1–3 秒（启动前解压 152 MB）；目录式（deb 版）约 0.25 秒，无解压 |
 | 100 文件整批压测 | **未执行**（列为后续项，见 8.2） |
 
 > 时间仅为本机观测值，不作为性能承诺；NFR-03 的目标值需在压测后确认。
@@ -139,7 +139,7 @@ $ pytest -q
 
 S-02（铁路电子发票）、S-03（抄告单）：删除 0 处，**彩色斜置章文字未被误删**（验证 FR-04）。
 
-### 6.4 冻结产物（PyInstaller 单文件）
+### 6.4 冻结产物（PyInstaller 单文件 / 目录式）
 
 | 检查项 | 结果 |
 | --- | --- |
@@ -147,13 +147,17 @@ S-02（铁路电子发票）、S-03（抄告单）：删除 0 处，**彩色斜�
 | `--cli --dry-run S-01.pdf` | `页数=8 水印文字=256 正文文字=3096` |
 | GUI 离屏启动 | `QT_QPA_PLATFORM=offscreen` 运行 6 秒无崩溃，进程存活 |
 | 真实 CLI 处理 | 删除 256 处，输出文件 gs 校验通过 |
+| 目录式：TMPDIR 不解压 | `TMPDIR=空目录` 运行后目录仍为空（单文件模式会写入 `_MEIxxxxxx`） |
+| 目录式：安装后 `/tmp` | 启动 GUI 7 秒内 `/tmp/_MEI*` 数量为 0 |
+| 目录式：启动耗时 | `--version` 实测约 0.25 秒（单文件约 1–3 秒） |
 
 ### 6.5 安装包
 
 | 产物 | 检查 | 结果 |
 | --- | --- | --- |
-| `watermark-remover_1.0.0_amd64.deb` | `dpkg-deb -x` 后检查 `/opt/watermark-remover`、wrapper、desktop、icon 与权限 | 通过 |
-| 便携包 `…-portable.tar.gz` | 解压后可运行，目录无 `__pycache__` | 通过 |
+| `watermark-remover_1.0.0_amd64.deb` | `dpkg-deb -x` 后检查 `/opt/watermark-remover`（`_internal/` + 主程序 + 31 个符号链接）、wrapper、desktop、icon 与权限；`Installed-Size: 156314 KB` | 通过 |
+| deb 实际安装 | `pkexec dpkg -i` 安装后 `/opt/watermark-remover` 154 MB、符号链接存在、`watermark-remover --version` 正常、菜单项 Name/Categories 正确 | 通过 |
+| 便携包 `…-portable.tar.gz` | 解压后可运行（含符号链接，需支持链接的文件系统），目录无 `__pycache__` | 通过 |
 | 菜单项 | desktop 文件 Name 为「PDF通用文字水印去除工具」 | 通过 |
 
 > 受环境限制（无 sudo 密码），deb 仅做**解包结构校验**，实际 `dpkg -i` 安装与卸载由目标机/流水线验证。

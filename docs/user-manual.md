@@ -77,6 +77,10 @@
 1. 解压：`tar -xzf watermark-remover-1.0.0-portable.tar.gz`；
 2. 进入解压目录，双击或在终端执行 `./watermark-remover`。
 
+> 便携包内含约 150 MB 的程序目录并保留 `.so` 符号链接，请解压到本地磁盘
+> （ext4/xfs，或桌面主目录）；解压到 FAT/exFAT 的 U 盘或某些网络共享会因
+> 不支持符号链接而报错。此时请改用 deb 安装包。
+
 > **国产系统提示（麒麟 KySec）**：部分麒麟系统启用了强制访问控制（KySec），
 > 会阻止在 `/home`、`/tmp` 等目录执行新编译的程序。若双击无反应或提示
 > 「Permission denied by kysec」，请通过 deb 安装包安装到 `/opt` 后运行，
@@ -341,6 +345,13 @@ rm -rf ~/.local/share/watermark-remover
 
 **Q9：Linux 双击没反应？**
 见 [2.1 节国产系统提示](#21-linux银河麒麟--ubuntudebian)；也可在终端执行 `watermark-remover` 查看报错。
+
+**Q10：启动时为什么会在 `/tmp` 下看到程序目录（`_MEIxxxxxx`）？**
+这是 PyInstaller **单文件**程序的特性：启动前先把运行时解压到临时目录，正常退出时
+自动删除，异常退出（强杀、断电）会残留。本工具的 deb 安装包已改为**目录式**：
+运行时直接位于 `/opt/watermark-remover/`，启动不再解压、不写 `/tmp`。若仍看到
+`_MEI` 目录，说明还在运行旧版程序或便携包中的单文件版本——删除残留目录并升级到
+当前安装包即可。
 
 ---
 

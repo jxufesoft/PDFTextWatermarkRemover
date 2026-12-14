@@ -68,7 +68,7 @@ pytest -q
 26 个用例覆盖判定规则、路径与文件名、设置、批量统计与 CLI（见 [测试计划](test-plan.md)）。
 测试夹具 `tests/conftest.py` 使用 pikepdf 在临时目录合成 PDF，不依赖外部样本。
 
-## 4. 打包：单文件可执行程序
+## 4. 打包：可执行程序（单文件 / 目录式）
 
 ### 4.1 生成图标
 
@@ -80,11 +80,24 @@ Windows/macOS 构建脚本会自动执行这一步；无显示器环境需加 `Q
 
 ### 4.2 PyInstaller（三平台通用）
 
+spec 支持两种产物，由环境变量 `WR_ONEDIR` 切换：
+
 ```bash
+# 单文件（默认）：启动时把运行时解压到 /tmp/_MEIxxxxxx
 pyinstaller packaging/watermark-remover.spec --noconfirm --clean
+
+# 目录式（onedir）：运行时与可执行文件同目录，启动零解压
+WR_ONEDIR=1 pyinstaller packaging/watermark-remover.spec --noconfirm --clean
 ```
 
-产物：`dist/watermark-remover`（Linux/macOS）/ `dist/watermark-remover.exe`（Windows），单文件，约 60 MB。
+| 模式 | 产物 | 大小 | 说明 |
+| --- | --- | --- | --- |
+| 单文件 | `dist/watermark-remover`（Linux/macOS）、`dist/watermark-remover.exe`（Windows） | 约 60 MB | 分发简单；每次启动解压约 152 MB 到临时目录，启动慢 1–2 秒 |
+| 目录式 | `dist/watermark-remover/`（可执行文件 + `_internal/`） | 约 154 MB | 启动零解压、不写 /tmp；**Linux deb 与便携包默认使用此模式** |
+
+目录式产物目录中包含 31 个 `.so` 符号链接（Qt/ICU 等版本号链接），复制到
+不支持符号链接的文件系统（部分 CIFS/SMB 共享、FAT）会失败——请在本地
+ext4/xfs 目录或 tmpfs 上构建、打包（见第 6 节）。
 
 spec 要点（`packaging/watermark-remover.spec`）：
 
@@ -96,10 +109,14 @@ spec 要点（`packaging/watermark-remover.spec`）：
 ### 4.3 冻结产物冒烟
 
 ```bash
-./dist/watermark-remover --version
+./dist/watermark-remover --version                     # 单文件
+./dist/watermark-remover/watermark-remover --version   # 目录式
 QT_QPA_PLATFORM=offscreen ./dist/watermark-remover &   # 6 秒后仍在运行即通过
-./dist/watermark-remover --cli --dry-run 样本.pdf
+./dist/watermark-remover/watermark-remover --cli --dry-run 样本.pdf
 ```
+
+目录式还可验证「不解压」：`TMPDIR=/tmp/空目录 ./dist/watermark-remover/watermark-remover --version`
+后该目录应保持为空。
 
 预期：版本号 `watermark-remover 1.0.0`；dry-run 输出「页数=… 水印文字=… 正文文字=…」。
 
@@ -116,7 +133,7 @@ QT_QPA_PLATFORM=offscreen ./dist/watermark-remover &   # 6 秒后仍在运行即
 在 Linux 上执行（需 `dpkg-deb`）：
 
 ```bash
-pyinstaller packaging/watermark-remover.spec --noconfirm --clean
+WR_ONEDIR=1 pyinstaller packaging/watermark-remover.spec --noconfirm --clean
 python packaging/linux/build_deb.py --version 1.0.0
 ```
 
@@ -124,12 +141,17 @@ python packaging/linux/build_deb.py --version 1.0.0
 
 | 文件 | 说明 |
 | --- | --- |
-| `watermark-remover` | 单文件可执行程序 |
-| `watermark-remover_1.0.0_amd64.deb` | 安装到 `/opt/watermark-remover`，命令 `/usr/bin/watermark-remover`，附菜单项与图标 |
-| `watermark-remover-1.0.0-portable.tar.gz` | 便携包，内含二进制 + `run.sh` + `bootstrap.py` + 源码，可直接解压运行 |
+| `watermark-remover/` | 目录式可执行程序（`_internal/` + 主程序），约 154 MB |
+| `watermark-remover_1.0.0_amd64.deb` | 安装到 `/opt/watermark-remover/`（整个目录原样放入），命令 `/usr/bin/watermark-remover`，附菜单项与图标；安装占用约 153 MB（`Installed-Size: 156314 KB`） |
+| `watermark-remover-1.0.0-portable.tar.gz` | 便携包，内含上述目录（保留符号链接）+ `run.sh` + `bootstrap.py` + 源码，可直接解压运行 |
 
 `--skip-portable` 可只构建 deb。deb 的控制文件、菜单项、wrapper 由脚本生成，
-图标以 0644 权限写入（DEF-003）。
+图标以 0644 权限写入（DEF-003）。`build_deb.py` 用 `shutil.copytree(..., symlinks=True)`
+保留符号链接，`Installed-Size` 按 `lstat` 统计（符号链接只计链接本身）。
+
+> 目录式安装包不含单文件 bootloader 的 `_MEI` 解压步骤：启动时直接加载
+> `/opt/watermark-remover/_internal/` 中的运行时，`/tmp` 不会出现 `_MEI` 目录。
+> 如需旧版单文件 deb，去掉 `WR_ONEDIR=1` 重新构建即可（构建脚本自动识别产物类型）。
 
 安装/卸载验证：
 
@@ -180,6 +202,7 @@ PyInstaller → 组装 `watermark-remover.app`（Info.plist：CFBundleIdentifier
 | 冻结产物启动后界面字体异常/空白 | 离屏/无字体环境 | 用 `QT_QPA_PLATFORM=offscreen` 冒烟；正式环境依赖系统 CJK 字体 |
 | 打包产物过大（>100 MB） | 收集了未用 Qt 子模块 | 检查 spec 的 PySide6 排除列表 |
 | `dpkg-deb` 未找到 | 非 Debian 系或无工具 | 在 Linux 上构建（打包不需要 root） |
+| `cp: 无法创建符号链接 … 不支持的操作` / 便携包解压报符号链接错误 | 目录式产物含 31 个 `.so` 符号链接，目标文件系统（CIFS/SMB/FAT）不支持 | 在本地 ext4/xfs 或 tmpfs（`/run/user/<uid>/`）构建与打包；分发用 deb 或 tar.gz（归档内保留链接） |
 | 启动报 `Permission denied by kysec` | KySec 禁止在 /home 执行 | 在 `/run/user/<uid>/` 下构建/运行，分发用 deb（第 2.3 节） |
 | Inno Setup 未安装 | 未安装 ISCC | 只分发绿色版 exe，或安装 Inno Setup 6 后重跑 |
 | macOS 打开提示「已损坏」 | 未签名 + 下载隔离属性 | `xattr -dr com.apple.quarantine /Applications/…app` |

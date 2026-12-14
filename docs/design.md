@@ -290,14 +290,15 @@ UI/CLI ── BatchOptions ──▶ BatchRunner.run(files, on_event, cancel)
 | ADR-04 | 增加「近似灰色」约束 | 仅用「任一分量 > 阈值」 | 防止误删红色斜置章文字；真实样本验证 | 采纳 |
 | ADR-05 | 核心层不依赖 Qt | 将逻辑写在窗口类中 | 便于 CLI、测试、复用；界面可替换 | 采纳 |
 | ADR-06 | 事件协议驱动批量 | 直接返回列表 | 界面/CLI 共用；回调异常隔离 | 采纳 |
-| ADR-07 | PyInstaller 单文件打包 | 目录式分发 + Python 环境 | 用户免装 Python；单文件便于拷贝与卸载 | 采纳 |
+| ADR-07 | PyInstaller 打包（单文件 / 目录式双模式，由 `WR_ONEDIR` 切换） | 仅单文件；仅目录式 | 用户免装 Python；单文件便于拷贝，目录式启动零解压、不写 `/tmp` | 采纳 |
 | ADR-08 | 使用 PySide6-Essentials | PyQt5/6、Tkinter | LGPL、体积小于完整 PySide6；打包裁剪容易 | 采纳 |
 | ADR-09 | 安装不写自启动项 | 写入 autostart | 用户要求「不自启」；避免影响开机体验 | 采纳 |
 | ADR-10 | 应用名与数据目录统一为 `watermark-remover` | 沿用内部机构名 | 通用工具定位，去除特定机构标识；升级路径清晰 | 采纳 |
+| ADR-11 | Linux deb 采用目录式（onedir）安装 | 单文件 exe 放进 deb | 单文件每次启动把 152 MB 运行时解压到 `/tmp/_MEI*`，启动慢且强杀会残留；目录式直接放 `/opt/watermark-remover/`，启动约 0.25 秒、零解压 | 采纳（用户 m01011 决定） |
 
 ## 12. 设计约束与待改进项
 
-- PyInstaller 单文件首次启动需解压到临时目录，冷启动约 1–3 秒（可接受）；
+- PyInstaller **单文件**模式首次启动需解压到临时目录（冷启动约 1–3 秒，异常退出可能残留 `_MEI`），因此 Linux deb 改为**目录式**：启动零解压、`/tmp` 不留痕，代价是安装占用约 153 MB（详见 ADR-11）；
 - 倾斜判定依赖最近一次矩阵，对「先 `cm` 后 `Tm` 叠加」的罕见写法可能偏差（真实样本未出现）；
 - 暂不支持图片型水印；
 - Windows 便携包未签名，可能触发 SmartScreen 提示（已在用户手册说明）。
