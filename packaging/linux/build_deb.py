@@ -47,6 +47,7 @@ Terminal=false
 MimeType=application/pdf;
 Categories=Office;
 StartupNotify=true
+StartupWMClass=__APP__
 """
 
 WRAPPER = """#!/bin/sh
