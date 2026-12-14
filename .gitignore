@@ -1,0 +1,22 @@
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+.pytest_cache/
+
+# 虚拟环境与构建产物
+.venv/
+build/
+dist/
+*.spec.bak
+
+# 图标中间产物（由 make_icons.py 生成）
+packaging/assets/app.iconset/
+packaging/assets/app-*.png
+packaging/assets/watermark-remover*.png
+packaging/assets/*.ico
+packaging/assets/*.icns
+
+# 运行期文件
+*.log
+*.part

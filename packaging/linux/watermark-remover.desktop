@@ -1,0 +1,11 @@
+[Desktop Entry]
+Type=Application
+Name=PDF通用文字水印去除工具
+GenericName=PDF 去水印工具
+Comment=批量去除 PDF 中倾斜、浅色的文字水印
+Exec=watermark-remover %F
+Icon=watermark-remover
+Terminal=false
+MimeType=application/pdf;
+Categories=Office;Utility;
+StartupNotify=true

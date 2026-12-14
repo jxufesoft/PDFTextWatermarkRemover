@@ -1,0 +1,6 @@
+# PDF通用文字水印去除工具 —— 运行时依赖
+# pikepdf 9.x 是最后一个支持 Python 3.8 的系列（10.x 要求 >=3.11），
+# 本机（银河麒麟 V10）系统 Python 为 3.8.10，因此锁定 9.2.1。
+pikepdf==9.2.1
+# LGPL 授权的 Qt6 绑定（PyQt5 为 GPL），含 QtCore/QtGui/QtWidgets/QtSvg
+PySide6-Essentials==6.6.3.1
