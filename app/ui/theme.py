@@ -18,7 +18,7 @@ WARN = "#b45309"
 HEADER_BG = "#eef3fb"
 
 FONT_FAMILY = "Noto Sans CJK SC"
-FONT_SIZE = 10
+FONT_SIZE = 12
 
 _QSS_TEMPLATE = """
 QWidget {
@@ -34,16 +34,16 @@ QFrame#headerBar {
     border-bottom: 1px solid @BORDER@;
 }
 QLabel#appTitle {
-    font-size: 20px;
+    font-size: 24px;
     font-weight: 600;
     color: #111827;
 }
 QLabel#appSubtitle {
     color: @MUTED@;
-    font-size: 12px;
+    font-size: 14px;
 }
 QLabel#cardTitle {
-    font-size: 13px;
+    font-size: 15px;
     font-weight: 600;
     color: #374151;
 }
@@ -192,10 +192,10 @@ QProgressBar {
     background: #e8edf5;
     border: none;
     border-radius: 7px;
-    height: 14px;
+    height: 18px;
     text-align: center;
     color: #334155;
-    font-size: 9px;
+    font-size: 11px;
 }
 QProgressBar::chunk {
     background: @ACCENT@;
@@ -208,7 +208,7 @@ QPlainTextEdit, QTextEdit {
     padding: 6px;
     color: #374151;
     font-family: "DejaVu Sans Mono", "Noto Sans Mono CJK SC", "Noto Sans CJK SC", monospace;
-    font-size: 9px;
+    font-size: 11px;
 }
 QScrollBar:vertical {
     background: transparent;
@@ -248,11 +248,11 @@ QStatusBar {
 }
 QLabel#dropHint {
     color: @MUTED@;
-    font-size: 13px;
+    font-size: 15px;
 }
 QLabel#hintText {
     color: @MUTED@;
-    font-size: 12px;
+    font-size: 14px;
 }
 QFrame#dropZone {
     background: #f8fafd;

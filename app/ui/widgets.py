@@ -57,7 +57,7 @@ class DropZone(QFrame):
         self.setAcceptDrops(True)
         self.setCursor(QCursor(Qt.PointingHandCursor))
         self.setProperty("dragActive", False)
-        self.setMinimumHeight(96)
+        self.setMinimumHeight(110)
         self.setSizePolicy(QSizePolicy.Expanding, QSizePolicy.Fixed)
 
         layout = QHBoxLayout(self)
@@ -73,7 +73,7 @@ class DropZone(QFrame):
         text.setSpacing(2)
         self.title = QLabel("拖拽 PDF 文件到这里", self)
         self.title.setObjectName("appTitle")
-        self.title.setStyleSheet("font-size: 15px; font-weight: 600;")
+        self.title.setStyleSheet("font-size: 17px; font-weight: 600;")
         self.hint = QLabel("支持多个文件或文件夹；也可以点击此处浏览选择", self)
         self.hint.setObjectName("dropHint")
         text.addWidget(self.title)
@@ -144,8 +144,8 @@ class FileTable(QTableWidget):
         header.setSectionResizeMode(2, QHeaderView.ResizeToContents)
         header.setSectionResizeMode(3, QHeaderView.ResizeToContents)
         self.setColumnWidth(3, 260)
-        self.verticalHeader().setDefaultSectionSize(30)
-        self.setMinimumHeight(160)
+        self.verticalHeader().setDefaultSectionSize(34)
+        self.setMinimumHeight(190)
         self._busy = False
 
     # -- 数据 ------------------------------------------------------------
@@ -200,7 +200,7 @@ class FileTable(QTableWidget):
         status_item.setForeground(STATUS_COLORS["pending"])
         self.setItem(row, 2, status_item)
         self.setItem(row, 3, QTableWidgetItem(""))
-        self.setRowHeight(row, 30)
+        self.setRowHeight(row, 34)
 
     def set_status(self, path: str, status: str, message: str = "") -> None:
         abs_path = os.path.abspath(path)
@@ -252,7 +252,7 @@ class LogPanel(QPlainTextEdit):
         super().__init__(parent)
         self.setReadOnly(True)
         self.setMaximumBlockCount(self.MAX_LINES)
-        self.setMinimumHeight(90)
+        self.setMinimumHeight(110)
         self.setPlaceholderText("处理日志会显示在这里……")
 
     def append_text(self, text: str, level: str = "info") -> None:

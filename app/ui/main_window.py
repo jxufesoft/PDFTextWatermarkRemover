@@ -90,7 +90,7 @@ class MainWindow(QMainWindow):
         self.setWindowTitle("PDF通用文字水印去除工具")
         self.setWindowIcon(icons.app_icon())
         self.setAcceptDrops(True)
-        self.setMinimumSize(940, 660)
+        self.setMinimumSize(960, 700)
         self.resize(1180, 820)
 
         self._log_emitter = _LogEmitter()
