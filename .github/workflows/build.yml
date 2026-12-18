@@ -67,10 +67,27 @@ jobs:
         run: |
           python packaging/make_icons.py
           python -m PyInstaller packaging/watermark-remover.spec --noconfirm --clean
+      - name: Build Windows installer
+        shell: pwsh
+        run: |
+          $iscc = Join-Path ${env:ProgramFiles(x86)} 'Inno Setup 6\ISCC.exe'
+          if (-not (Test-Path $iscc)) {
+            throw "未找到 Inno Setup 6：$iscc"
+          }
+          & $iscc '/DMyVersion=1.0.0' 'packaging\windows\installer.iss'
+          if ($LASTEXITCODE -ne 0) {
+            exit $LASTEXITCODE
+          }
+          $installer = 'dist\watermark-remover-1.0.0-setup.exe'
+          if (-not (Test-Path $installer)) {
+            throw "未生成 Windows 安装程序：$installer"
+          }
       - uses: actions/upload-artifact@v4
         with:
           name: windows-exe
-          path: dist/watermark-remover.exe
+          path: |
+            dist/watermark-remover.exe
+            dist/watermark-remover-1.0.0-setup.exe
 
   macos:
     needs: test
