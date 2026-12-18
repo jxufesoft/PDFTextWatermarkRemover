@@ -12,7 +12,7 @@ HERE="$(cd "$(dirname "$0")" && pwd)"
 ROOT="$(cd "$HERE/../.." && pwd)"
 cd "$ROOT"
 
-PYTHON_BIN="$PYTHON"
+PYTHON_BIN="${PYTHON:-}"
 if [ -z "$PYTHON_BIN" ]; then PYTHON_BIN="python3"; fi
 
 echo "[build] 安装依赖..."
